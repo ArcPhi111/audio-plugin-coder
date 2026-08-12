@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Theory Explorer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#080810;color:#ddd;font-family:'Courier New',Consolas,monospace;min-height:100vh;padding:16px}
+
+header{text-align:center;padding:28px 0 16px;margin-bottom:24px}
+h1{font-size:clamp(1.4em,4vw,2.4em);letter-spacing:3px;background:linear-gradient(90deg,#00e5ff,#69f0ae,#ffd740,#ff6d3a,#ce93d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:#444;font-size:.85em;margin-top:6px;letter-spacing:2px}
+
+.controls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-bottom:28px}
+.controls label{color:#666;font-size:.85em;letter-spacing:1px;text-transform:uppercase}
+select{background:#10101e;border:1px solid #2a2a4a;color:#ccc;padding:10px 16px;font-family:inherit;font-size:1em;border-radius:5px;cursor:pointer;appearance:none}
+select:focus{outline:1px solid #00e5ff}
+.btn{background:#0a1f1f;border:1px solid #00e5ff;color:#00e5ff;padding:10px 28px;font-family:inherit;font-size:1em;border-radius:5px;cursor:pointer;letter-spacing:2px;font-weight:bold;transition:.2s}
+.btn:hover{background:#00e5ff;color:#080810}
+
+#results{max-width:1180px;margin:0 auto}
+
+.sec{background:#0d0d18;border:1px solid #1a1a2e;border-radius:8px;padding:22px;margin-bottom:22px}
+.sec-title{font-size:1.1em;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #1c1c30}
+.c1 .sec-title{color:#00e5ff;border-color:#00e5ff22}
+.c2 .sec-title{color:#ffd740;border-color:#ffd74022}
+.c3 .sec-title{color:#ce93d8;border-color:#ce93d822}
+.c4 .sec-title{color:#69f0ae;border-color:#69f0ae22}
+.c5 .sec-title{color:#ff6d3a;border-color:#ff6d3a22}
+.c6 .sec-title{color:#76ff03;border-color:#76ff0322}
+
+/* Notes strip */
+.notes-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.nchip{background:#101025;border:1px solid #222;border-radius:6px;padding:10px 16px;text-align:center;min-width:58px}
+.nchip.root{background:#1a0808;border-color:#ff1744}
+.nname{font-size:1.25em;font-weight:bold;color:#00e5ff}
+.nchip.root .nname{color:#ff1744}
+.ndeg{font-size:.68em;color:#555;margin-top:3px}
+
+/* Info cards */
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.icard{background:#0a0a18;border:1px solid #1a1a2e;border-radius:6px;padding:14px}
+.ilabel{color:#555;font-size:.72em;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}
+.ival{color:#ccc;line-height:1.7;font-size:.9em}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.sw{background:#0e2a0e;color:#69f0ae;border:1px solid #69f0ae33;padding:3px 10px;border-radius:10px;font-size:.82em;font-weight:bold}
+.sh{background:#2a0e0e;color:#ff6d3a;border:1px solid #ff6d3a33;padding:3px 10px;border-radius:10px;font-size:.82em;font-weight:bold}
+
+/* Chord cards */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:11px}
+.ccard{background:#0a0a18;border:1px solid #1e1e30;border-radius:6px;padding:13px}
+.crom{font-size:.7em;color:#555;margin-bottom:3px}
+.cname{font-size:1.05em;font-weight:bold;color:#ffd740;margin-bottom:6px}
+.cnotes{color:#666;font-size:.85em;line-height:1.5}
+.cnotes span{color:#00e5ff}
+.sub-head{color:#444;font-size:.75em;text-transform:uppercase;letter-spacing:1px;margin:20px 0 10px}
+
+/* Relative */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rcard{background:#0a0a18;border:1px solid #ce93d822;border-radius:6px;padding:18px;text-align:center}
+.rlabel{color:#555;font-size:.72em;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.rkey{color:#ce93d8;font-size:1.9em;font-weight:bold}
+.rnotes{color:#444;font-size:.78em;margin-top:8px;line-height:1.7}
+
+/* Progressions */
+.pcard{background:#0a0a18;border:1px solid #1e2e1e;border-radius:6px;padding:16px;margin-bottom:13px}
+.pname{color:#69f0ae;font-weight:bold;font-size:.95em;margin-bottom:10px}
+.prow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pchord{background:#0e1e0e;border:1px solid #69f0ae33;border-radius:4px;padding:8px 14px;text-align:center}
+.prom{font-size:.7em;color:#69f0ae}
+.pcn{font-size:1.1em;color:#e8e8e8;font-weight:bold}
+.parr{color:#2a3a2a;font-size:1.3em}
+.pfeel{font-size:.78em;color:#445544;margin-top:8px;font-style:italic}
+
+/* Compatible scales */
+.scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sccard{background:#0a0a18;border:1px solid #ff6d3a22;border-radius:6px;padding:14px}
+.scname{color:#ff6d3a;font-weight:bold;font-size:.95em;margin-bottom:5px}
+.scdesc{color:#555;font-size:.8em;margin-bottom:7px}
+.scnotes{color:#888;font-size:.82em;letter-spacing:1px}
+
+/* Guitar tab cards */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:16px;margin-bottom:24px}
+.tcard{background:#080f08;border:1px solid #76ff0322;border-radius:6px;padding:14px}
+.tcname{color:#76ff03;font-weight:bold;font-size:.95em;text-align:center;margin-bottom:11px}
+.tline{display:flex;align-items:center;line-height:2;font-size:.88em}
+.tsn{width:12px;color:#444;font-size:.75em}
+.tf{color:#76ff03}
+.tfr{color:#ff1744;font-weight:bold}
+
+/* Scale tab */
+.stable{background:#080f08;border:1px solid #76ff0322;border-radius:6px;padding:20px;overflow-x:auto}
+.stline{line-height:2;white-space:pre;font-size:.9em}
+.sn{color:#555}      /* string name + pipes */
+.sc{color:#333}      /* dash / gap */
+.note{color:#76ff03} /* scale note */
+.root-n{color:#ff1744;font-weight:bold} /* root note */
+
+.fret-guide{color:#333;font-size:.78em;white-space:pre;margin-top:4px}
+.legend{margin-top:14px;font-size:.78em;color:#444;display:flex;gap:20px;flex-wrap:wrap}
+.lg-r{color:#ff1744}
+.lg-n{color:#76ff03}
+
+.hidden{display:none}
+
+@media(max-width:600px){.rgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⟦ GUITAR THEORY EXPLORER ⟧</h1>
+  <div class="sub">scales · chords · tabs · progressions</div>
+</header>
+
+<div class="controls">
+  <label>KEY</label>
+  <select id="selKey">
+    <option value="0">C</option>
+    <option value="1">C# / Db</option>
+    <option value="2">D</option>
+    <option value="3">D# / Eb</option>
+    <option value="4">E</option>
+    <option value="5">F</option>
+    <option value="6">F# / Gb</option>
+    <option value="7">G</option>
+    <option value="8">G# / Ab</option>
+    <option value="9">A</option>
+    <option value="10">A# / Bb</option>
+    <option value="11">B</option>
+  </select>
+  <label>TYPE</label>
+  <select id="selType">
+    <option value="major">Major</option>
+    <option value="minor">Natural Minor</option>
+  </select>
+  <button class="btn" onclick="run()">▶ EXPLORE</button>
+</div>
+
+<div id="results" class="hidden"></div>
+
+<script>
+// ── THEORY DATA ──────────────────────────────────────────────────────────────
+
+const SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const FLAT_KEYS = [5,10,3,8,1,6]; // F Bb Eb Ab Db Gb
+
+const MAJ_INT  = [0,2,4,5,7,9,11];
+const MIN_INT  = [0,2,3,5,7,8,10];
+const MAJ_DEG  = ['Root','Maj 2nd','Maj 3rd','Perf 4th','Perf 5th','Maj 6th','Maj 7th'];
+const MIN_DEG  = ['Root','Maj 2nd','Min 3rd','Perf 4th','Perf 5th','Min 6th','Min 7th'];
+const MAJ_STEP = ['W','W','H','W','W','W','H'];
+const MIN_STEP = ['W','H','W','W','H','W','W'];
+
+// Diatonic triad quality index: 0=maj 1=min 2=dim 3=aug
+const MAJ_TQUAL = [0,1,1,0,0,1,2];
+const MIN_TQUAL = [1,2,0,1,1,0,0];
+const MAJ_ROMAN = ['I','ii','iii','IV','V','vi','vii°'];
+const MIN_ROMAN = ['i','ii°','III','iv','v','VI','VII'];
+
+// 7th chord quality: 0=maj7 1=dom7 2=min7 3=halfDim
+const MAJ_7QUAL = [0,2,2,0,1,2,3];
+const MIN_7QUAL = [2,3,0,2,2,0,1];
+
+const QUAL_SYM   = ['','m','°','+'];
+const QUAL_7SYM  = ['maj7','7','m7','m7b5'];
+
+// Chord note formulas (semitones from root)
+const FORMULAS = {
+  major:[0,4,7], minor:[0,3,7], dim:[0,3,6], aug:[0,4,8],
+  maj7:[0,4,7,11], dom7:[0,4,7,10], min7:[0,3,7,10],
+  halfDim7:[0,3,6,10], dim7:[0,3,6,9],
+  sus2:[0,2,7], sus4:[0,5,7], power:[0,7], add9:[0,4,7,14]
+};
+
+// Guitar: string open notes C=0, order: lowE A D G B highE
+const STR_OPEN = [4,9,2,7,11,4];
+// For scale tab display: high-to-low (e B G D A E)
+const DISP_STR_NAMES  = ['e','B','G','D','A','E'];
+const DISP_STR_OPEN   = [4,11,7,2,9,4];
+
+// Open chord overrides [lowE, A, D, G, B, highE], -1=muted
+const OPEN = {
+  '0_major' :[-1,3,2,0,1,0],   // C
+  '2_major' :[-1,-1,0,2,3,2],  // D
+  '2_minor' :[-1,-1,0,2,3,1],  // Dm
+  '2_dom7'  :[-1,-1,0,2,1,2],  // D7
+  '4_major' :[0,2,2,1,0,0],    // E
+  '4_minor' :[0,2,2,0,0,0],    // Em
+  '4_dom7'  :[0,2,0,1,0,0],    // E7
+  '4_maj7'  :[0,2,1,1,0,0],    // Emaj7
+  '4_min7'  :[0,2,2,0,3,0],    // Em7
+  '5_major' :[1,3,3,2,1,1],    // F (barre 1)
+  '7_major' :[3,2,0,0,0,3],    // G
+  '7_dom7'  :[3,2,0,0,0,1],    // G7
+  '9_major' :[-1,0,2,2,2,0],   // A
+  '9_minor' :[-1,0,2,2,1,0],   // Am
+  '9_dom7'  :[-1,0,2,0,2,0],   // A7
+  '9_maj7'  :[-1,0,2,1,2,0],   // Amaj7
+  '9_min7'  :[-1,0,2,0,1,0],   // Am7
+  '0_maj7'  :[-1,3,2,0,0,0],   // Cmaj7
+  '11_major':[-1,2,4,4,4,2],   // B (barre 2)
+  '11_minor':[-1,2,4,4,3,2],   // Bm
+  '10_major':[-1,1,3,3,3,1],   // Bb
+  '10_minor':[-1,1,3,3,2,1],   // Bbm
+};
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+
+const flat = r => FLAT_KEYS.includes(r);
+const nn   = (s, r) => (flat(r) ? FLAT : SHARP)[((s%12)+12)%12];
+const mod12= n => ((n%12)+12)%12;
+const chordNotes = (r,t) => (FORMULAS[t]||[0]).map(i => mod12(r+i));
+
+function scaleNotes(root, minor) {
+  return (minor ? MIN_INT : MAJ_INT).map(i => mod12(root+i));
+}
+
+// ── VOICING ENGINE ───────────────────────────────────────────────────────────
+
+// E-shape barre: root on low E string at fret f
+const E_SHAPES = {
+  major  :[0,2,2,1,0,0],
+  minor  :[0,2,2,0,0,0],
+  dom7   :[0,2,0,1,0,0],
+  maj7   :[0,2,1,1,0,0],
+  min7   :[0,2,2,0,3,0],
+  dim    :[0,1,2,0,-1,-1],
+  aug    :[0,3,2,1,0,-1],
+  power  :[0,2,2,-1,-1,-1],
+  sus2   :[0,2,2,-1,0,0],
+  sus4   :[0,2,2,2,0,0],
+  halfDim7:[0,1,2,0,3,-1],
+};
+
+// A-shape barre: root on A string at fret f
+const A_SHAPES = {
+  major  :[-1,0,2,2,2,0],
+  minor  :[-1,0,2,2,1,0],
+  dom7   :[-1,0,2,0,2,0],
+  maj7   :[-1,0,2,1,2,0],
+  min7   :[-1,0,2,0,1,0],
+  dim    :[-1,0,1,2,1,-1],
+  aug    :[-1,0,3,2,2,-1],
+  power  :[-1,0,2,2,-1,-1],
+  sus2   :[-1,0,2,2,0,0],
+  sus4   :[-1,0,2,2,3,0],
+  halfDim7:[-1,0,1,0,1,-1],
+};
+
+function voicing(chordRoot, type) {
+  const key = `${chordRoot}_${type}`;
+  if (OPEN[key]) return OPEN[key];
+
+  const eFret = mod12(chordRoot - 4);
+  const aFret = mod12(chordRoot - 9);
+  const shape = E_SHAPES[type] || E_SHAPES.major;
+  const ashape= A_SHAPES[type] || A_SHAPES.major;
+
+  if (eFret <= 9) {
+    return shape.map(v => v === -1 ? -1 : v + eFret);
+  } else {
+    return ashape.map((v,i) => {
+      if (i === 0) return -1;
+      return v === -1 ? -1 : v + aFret;
+    });
+  }
+}
+
+function tabHTML(v, chordRoot) {
+  const sn = ['E','A','D','G','B','e'];
+  return v.map((fret,i) => {
+    const val = fret === -1 ? 'x' : String(fret);
+    const padded = val.length === 1 ? '-'+val : val;
+    const isRoot = fret !== -1 && mod12(STR_OPEN[i]+fret) === mod12(chordRoot);
+    const cls = isRoot ? 'tfr' : 'tf';
+    return `<div class="tline"><span class="tsn">${sn[i]}</span><span class="sn"> |──</span><span class="${cls}">${padded}</span><span class="sn">──|</span></div>`;
+  }).join('');
+}
+
+// ── SCALE TAB ────────────────────────────────────────────────────────────────
+
+function buildScaleTab(root, minor) {
+  const scale = new Set(scaleNotes(root, minor));
+  const rootFretE = mod12(root - 4); // root fret on low E
+  const start = Math.max(0, rootFretE - 1);
+  const end = start + 12;
+
+  const lines = [];
+
+  for (let s = 0; s < 6; s++) {
+    const open = DISP_STR_OPEN[s];
+    const sname = DISP_STR_NAMES[s];
+    let html = `<span class="sn">${sname} |</span>`;
+
+    for (let f = start; f <= end; f++) {
+      const note = mod12(open + f);
+      if (scale.has(note)) {
+        const numStr = '-' + String(f).padStart(2,'-'); // always 3 chars: "--5" or "-12"
+        if (note === root) {
+          html += `<span class="root-n">${numStr}</span>`;
+        } else {
+          html += `<span class="note">${numStr}</span>`;
+        }
+      } else {
+        html += `<span class="sc">---</span>`;
+      }
+    }
+
+    html += `<span class="sn">|</span>`;
+    lines.push(`<div class="stline">${html}</div>`);
+  }
+
+  // fret guide
+  let guide = '   ';
+  for (let f = start; f <= end; f++) {
+    guide += String(f).padStart(3,' ');
+  }
+
+  return { lines, guide, start, end };
+}
+
+// ── PROGRESSIONS ─────────────────────────────────────────────────────────────
+
+function progressions(root, minor) {
+  const ints   = minor ? MIN_INT  : MAJ_INT;
+  const tquals = minor ? MIN_TQUAL: MAJ_TQUAL;
+  const romans = minor ? MIN_ROMAN: MAJ_ROMAN;
+
+  function ch(di) {
+    const cr = mod12(root + ints[di]);
+    const q  = tquals[di];
+    return { roman: romans[di], name: nn(cr,root) + QUAL_SYM[q] };
+  }
+
+  const major_progs = [
+    { name:'Classic Rock / Blues',          feel:'Timeless, powerful, the foundation of rock and country',      d:[0,3,4,0] },
+    { name:'Pop "Axis of Awesome"',          feel:'Anthemic and emotional — used in hundreds of hit songs',     d:[0,4,5,3] },
+    { name:'Jazz ii – V – I',               feel:'Sophisticated tension and release, voice-leading magic',      d:[1,4,0,3] },
+    { name:'50s / Doo-Wop',                 feel:'Nostalgic, warm, hypnotically looping — perfect for ballads',d:[0,5,3,4] },
+  ];
+  const minor_progs = [
+    { name:'Natural Minor Backbone',         feel:'Dark and moody, the foundation of minor-key music',          d:[0,3,6,4] },
+    { name:'Andalusian Cadence',             feel:'Flamenco / metal descending drama — movie trailer gold',     d:[0,6,5,4] },
+    { name:'Rock Minor (Power)',             feel:'Heavy and aggressive — great for riffs, power chords',       d:[0,6,5,6] },
+    { name:'Dorian Groove',                  feel:'Soulful, funky minor — think Santana and modal jazz',        d:[0,3,1,4] },
+  ];
+
+  return (minor ? minor_progs : major_progs).map(p => ({
+    ...p, chords: p.d.map(di => ch(di))
+  }));
+}
+
+// ── COMPATIBLE SCALES ────────────────────────────────────────────────────────
+
+function compatScales(root, minor) {
+  const n = s => nn(s, root);
+  if (!minor) {
+    return [
+      { name: n(root)+' Major Pentatonic',       desc:'Melodic soloing over I IV V — safe and musical',
+        notes: [0,2,4,7,9].map(i=>n(mod12(root+i))).join('  ') },
+      { name: n(mod12(root+9))+' Minor Pentatonic / Blues', desc:'Blues-rock grit over the same chords',
+        notes: [0,3,5,6,7,10].map(i=>n(mod12(root+9+i))).join('  ') },
+      { name: n(root)+' Lydian (#4)',             desc:'Dreamy and floating — great over the I chord',
+        notes: [0,2,4,6,7,9,11].map(i=>n(mod12(root+i))).join('  ') },
+      { name: n(mod12(root+7))+' Mixolydian (b7)',desc:'Bluesy twist — use over the V chord',
+        notes: [0,2,4,5,7,9,10].map(i=>n(mod12(root+7+i))).join('  ') },
+    ];
+  } else {
+    return [
+      { name: n(root)+' Minor Pentatonic',        desc:'Classic rock/blues soloing — never fails',
+        notes: [0,3,5,7,10].map(i=>n(mod12(root+i))).join('  ') },
+      { name: n(root)+' Blues Scale',             desc:'Add the blue note for raw blues feel',
+        notes: [0,3,5,6,7,10].map(i=>n(mod12(root+i))).join('  ') },
+      { name: n(root)+' Dorian (maj 6)',           desc:'Minor with brightness — soulful and funky',
+        notes: [0,2,3,5,7,9,10].map(i=>n(mod12(root+i))).join('  ') },
+      { name: n(root)+' Phrygian (b2)',            desc:'Dark and Spanish — metal and flamenco',
+        notes: [0,1,3,5,7,8,10].map(i=>n(mod12(root+i))).join('  ') },
+    ];
+  }
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+
+function run() {
+  const root  = parseInt(document.getElementById('selKey').value);
+  const minor = document.getElementById('selType').value === 'minor';
+  const el    = document.getElementById('results');
+  el.classList.remove('hidden');
+  el.innerHTML = build(root, minor);
+  el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function build(root, minor) {
+  const n    = s => nn(s, root);
+  const sn   = scaleNotes(root, minor);
+  const ints = minor ? MIN_INT : MAJ_INT;
+  const degs = minor ? MIN_DEG : MAJ_DEG;
+  const stps = minor ? MIN_STEP: MAJ_STEP;
+  const kname= n(root) + (minor ? ' minor' : ' major');
+  const tquals = minor ? MIN_TQUAL : MAJ_TQUAL;
+  const q7s    = minor ? MIN_7QUAL : MAJ_7QUAL;
+  const romans = minor ? MIN_ROMAN : MAJ_ROMAN;
+  const qualNames = ['major','minor','dim','aug'];
+  const q7Names   = ['maj7','dom7','min7','halfDim7'];
+
+  // Relative & parallel
+  const relRoot  = minor ? mod12(root+3) : mod12(root+9);
+  const relMinor = !minor;
+  const relName  = n(relRoot) + (relMinor ? ' minor' : ' major');
+  const relNotes = scaleNotes(relRoot, relMinor).map(s=>n(s)).join('  ');
+  const parName  = n(root) + (minor ? ' major' : ' minor');
+  const parNotes = scaleNotes(root, !minor).map(s=>n(s)).join('  ');
+
+  // Diatonic chords
+  const diaChords = ints.map((interval, idx) => {
+    const cr = mod12(root + interval);
+    const tq = tquals[idx];
+    const q7 = q7s[idx];
+    return {
+      root: cr, roman: romans[idx], tq, q7,
+      sym:  n(cr) + QUAL_SYM[tq],
+      triad:chordNotes(cr, qualNames[tq]).map(s=>n(s)),
+      sev:  chordNotes(cr, q7Names[q7]).map(s=>n(s)),
+      sevSym: n(cr)+QUAL_7SYM[q7],
+    };
+  });
+
+  // Extended chords on root
+  const extChords = [
+    {type:'power',   label:n(root)+'5',        },
+    {type:'major',   label:n(root)+' Major',   },
+    {type:'minor',   label:n(root)+'m',        },
+    {type:'dim',     label:n(root)+'°',        },
+    {type:'aug',     label:n(root)+'+',        },
+    {type:'maj7',    label:n(root)+'maj7',     },
+    {type:'dom7',    label:n(root)+'7',        },
+    {type:'min7',    label:n(root)+'m7',       },
+    {type:'halfDim7',label:n(root)+'m7♭5',    },
+    {type:'dim7',    label:n(root)+'°7',       },
+    {type:'sus2',    label:n(root)+'sus2',     },
+    {type:'sus4',    label:n(root)+'sus4',     },
+    {type:'add9',    label:n(root)+'add9',     },
+  ].map(c => ({ ...c, notes: chordNotes(root, c.type).map(s=>n(s)) }));
+
+  const progs = progressions(root, minor);
+  const compat= compatScales(root, minor);
+  const stab  = buildScaleTab(root, minor);
+
+  // Extra voicings on root
+  const extraVoicings = [
+    {type:'dom7',  label:'7'},
+    {type:'maj7',  label:'maj7'},
+    {type:'min7',  label:'m7'},
+    {type:'halfDim7',label:'m7♭5'},
+    {type:'sus4',  label:'sus4'},
+    {type:'sus2',  label:'sus2'},
+    {type:'power', label:'5 (power)'},
+  ];
+
+  return `
+  <!-- 1. SCALE INFO -->
+  <div class="sec c1">
+    <div class="sec-title">⬡  ${kname} — Scale Reference</div>
+    <div class="notes-row">
+      ${sn.map((s,i)=>`<div class="nchip${i===0?' root':''}"><div class="nname">${n(s)}</div><div class="ndeg">${degs[i]}</div></div>`).join('')}
+    </div>
+    <div class="igrid">
+      <div class="icard">
+        <div class="ilabel">Step Pattern</div>
+        <div class="steps">${stps.map(s=>`<span class="${s==='W'?'sw':'sh'}">${s}</span>`).join('')}</div>
+      </div>
+      <div class="icard">
+        <div class="ilabel">Notes in Scale</div>
+        <div class="ival" style="font-size:1.7em;color:#00e5ff">7 <span style="font-size:.45em;color:#444">heptatonic</span></div>
+      </div>
+      <div class="icard" style="grid-column:1/-1">
+        <div class="ilabel">Intervals from Root</div>
+        <div class="ival">${ints.map((v,i)=>`<span style="color:#00e5ff">${degs[i]}</span> <span style="color:#444">(${v} st)</span>`).join(' &nbsp;·&nbsp; ')}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. CHORDS -->
+  <div class="sec c2">
+    <div class="sec-title">♬  Chords in ${kname}</div>
+    <div class="sub-head">Diatonic triads &amp; 7ths</div>
+    <div class="cgrid">
+      ${diaChords.map(c=>`
+        <div class="ccard">
+          <div class="crom">${c.roman}</div>
+          <div class="cname">${c.sym}</div>
+          <div class="cnotes">Triad: ${c.triad.map(x=>`<span>${x}</span>`).join(' ')}</div>
+          <div class="cnotes" style="margin-top:4px">${c.sevSym}: ${c.sev.map(x=>`<span>${x}</span>`).join(' ')}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="sub-head" style="margin-top:22px">All chord types on root — ${n(root)}</div>
+    <div class="cgrid">
+      ${extChords.map(c=>`
+        <div class="ccard">
+          <div class="cname" style="color:#ff6d3a">${c.label}</div>
+          <div class="cnotes">${c.notes.map(x=>`<span>${x}</span>`).join(' ')}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- 3. RELATIVE & PARALLEL -->
+  <div class="sec c3">
+    <div class="sec-title">⇄  Relative &amp; Parallel Keys</div>
+    <div class="rgrid">
+      <div class="rcard">
+        <div class="rlabel">Relative ${relMinor?'Minor':'Major'} <span style="color:#444">— same notes</span></div>
+        <div class="rkey">${relName}</div>
+        <div class="rnotes">${relNotes}</div>
+        <div style="color:#444;font-size:.72em;margin-top:8px">Start on ${n(relRoot)} instead of ${n(root)}</div>
+      </div>
+      <div class="rcard">
+        <div class="rlabel">Parallel ${minor?'Major':'Minor'} <span style="color:#444">— same root</span></div>
+        <div class="rkey">${parName}</div>
+        <div class="rnotes">${parNotes}</div>
+        <div style="color:#444;font-size:.72em;margin-top:8px">Same root, different intervals &amp; mood</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. PROGRESSIONS -->
+  <div class="sec c4">
+    <div class="sec-title">⟳  Chord Progressions in ${kname}</div>
+    ${progs.map(p=>`
+      <div class="pcard">
+        <div class="pname">${p.name}</div>
+        <div class="prow">
+          ${p.chords.map((c,i)=>`
+            ${i>0?'<span class="parr">→</span>':''}
+            <div class="pchord"><div class="prom">${c.roman}</div><div class="pcn">${c.name}</div></div>
+          `).join('')}
+        </div>
+        <div class="pfeel">${p.feel}</div>
+      </div>`).join('')}
+  </div>
+
+  <!-- 5. COMPATIBLE SCALES -->
+  <div class="sec c5">
+    <div class="sec-title">✦  Scales &amp; Modes that Work Over ${kname}</div>
+    <div class="scgrid">
+      ${compat.map(s=>`
+        <div class="sccard">
+          <div class="scname">${s.name}</div>
+          <div class="scdesc">${s.desc}</div>
+          <div class="scnotes">${s.notes}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- 6. GUITAR TABS -->
+  <div class="sec c6">
+    <div class="sec-title">◈  Guitar Chord Diagrams</div>
+    <div style="color:#444;font-size:.78em;margin-bottom:14px">
+      Root notes in <span class="lg-r">■ red</span> &nbsp;·&nbsp;
+      x = muted &nbsp;·&nbsp; 0 = open string &nbsp;·&nbsp;
+      numbers = fret
+    </div>
+
+    <div class="sub-head">Diatonic chords — all 7 in ${kname}</div>
+    <div class="tgrid">
+      ${diaChords.map(c=>{
+        const v = voicing(c.root, qualNames[c.tq]);
+        return `<div class="tcard">
+          <div class="tcname">${c.sym}<br><span style="color:#444;font-size:.75em">${c.roman}</span></div>
+          ${tabHTML(v, c.root)}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="sub-head">Extended voicings on ${n(root)}</div>
+    <div class="tgrid">
+      ${extraVoicings.map(ev=>{
+        const v = voicing(root, ev.type);
+        return `<div class="tcard">
+          <div class="tcname">${n(root)}${ev.label}</div>
+          ${tabHTML(v, root)}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="sub-head" style="margin-top:8px">${kname} Scale — One Position Tab</div>
+    <div style="color:#444;font-size:.78em;margin-bottom:12px">
+      <span class="lg-r">■ Red</span> = root &nbsp;·&nbsp;
+      <span class="lg-n">■ Green</span> = scale note &nbsp;·&nbsp;
+      Standard tuning E A D G B e &nbsp;·&nbsp;
+      Play low to high (bottom to top of tab)
+    </div>
+    <div class="stable">
+      ${stab.lines.join('\n')}
+      <div class="fret-guide">${stab.guide}</div>
+      <div class="legend">
+        <span><span class="lg-r">fret in red</span> = root (${n(root)})</span>
+        <span><span class="lg-n">fret in green</span> = scale note</span>
+        <span>Fret range: ${stab.start}–${stab.end}</span>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+window.addEventListener('load', () => run());
+</script>
+</body>
+</html>
